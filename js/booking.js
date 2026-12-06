@@ -1,6 +1,6 @@
 /* EL JONY 😎 - 4-STEP BOOKING SYSTEM LOGIC (GOOGLE FORMS + LIVE SHEET SYNC) */
 
-const GOOGLE_FORM_URL = "https://docs.google.com/forms/d/e/1FAIpQLSf3PmbGnMkBvDOmdwMAH17HVMvZoKGGMu_Yb2ePqER03f9UPw/viewform?usp=header";
+const GOOGLE_FORM_URL = "https://docs.google.com/forms/d/e/1FAIpQLSfjyUhJcqcmb7ansTgRrEUBLnUytphd4yEoUsyf4_sqLt2NWg/formResponse";
 
 // URL de tu Web App de Apps Script (con doGet) para leer horarios ocupados en vivo
 const APPS_SCRIPT_GET_URL = "https://script.google.com/macros/s/AKfycbyGKYsL5k8f1vOkSdlhb_3gimpHKUysgTQp87uYSC-0y4Ly-idvkU2hLrAxqfDkMLme/exec";
@@ -365,5 +365,10 @@ async function confirmBooking(event) {
             submitBtn.disabled = false;
             submitBtn.innerText = "CONFIRMAR TURNO";
         }
+    }
+}
+```[cite: 3, 9]
+
+Con esto ya tenés los 3 archivos (`index.html`, `js/booking.js` y `css/style.css`) alineados con el formulario del Yoni y la planilla conectada[cite: 3, 6, 7, 9]. ¿Hacemos una prueba reservando un turno y borrándolo después de la planilla para ver que se libere?
     }
 }
