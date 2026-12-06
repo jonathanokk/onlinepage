@@ -367,8 +367,3 @@ async function confirmBooking(event) {
         }
     }
 }
-```[cite: 3, 9]
-
-Con esto ya tenés los 3 archivos (`index.html`, `js/booking.js` y `css/style.css`) alineados con el formulario del Yoni y la planilla conectada[cite: 3, 6, 7, 9]. ¿Hacemos una prueba reservando un turno y borrándolo después de la planilla para ver que se libere?
-    }
-}
