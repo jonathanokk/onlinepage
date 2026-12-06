@@ -1,6 +1,6 @@
 /* EL JONY 😎 - 4-STEP BOOKING SYSTEM LOGIC (GOOGLE FORMS + LIVE SHEET SYNC) */
 
-const GOOGLE_FORM_URL = "https://forms.gle/D8PqwmucuXQrx5F47";
+const GOOGLE_FORM_URL = "https://docs.google.com/forms/d/e/1FAIpQLSf3PmbGnMkBvDOmdwMAH17HVMvZoKGGMu_Yb2ePqER03f9UPw/viewform?usp=header";
 
 // URL de tu Web App de Apps Script (con doGet) para leer horarios ocupados en vivo
 const APPS_SCRIPT_GET_URL = "https://script.google.com/macros/s/AKfycbyGKYsL5k8f1vOkSdlhb_3gimpHKUysgTQp87uYSC-0y4Ly-idvkU2hLrAxqfDkMLme/exec";
