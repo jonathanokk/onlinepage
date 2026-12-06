@@ -1,6 +1,6 @@
 /* ==========================================================================
    MORRUBARBER / EL JONY - STYLESHEET (MOBILE-FIRST UI/UX SYSTEM)
-   Version: 1.0.1
+   Version: 1.0.2
    Design System: Dark / Urban Premium / High Contrast CTA
    ========================================================================== */
 
@@ -70,7 +70,7 @@ body {
   font-family: var(--font-body);
   line-height: 1.6;
   overflow-x: hidden;
-  padding-bottom: var(--sticky-bar-height); /* Space for sticky bottom bar on mobile */
+  padding-bottom: var(--sticky-bar-height);
 }
 
 a {
@@ -216,7 +216,6 @@ h1, h2, h3, h4 {
   color: var(--accent-gold);
 }
 
-/* Logo completo sin recortes en Header */
 .logo-brand {
   display: inline-flex;
   align-items: center;
@@ -239,7 +238,7 @@ h1, h2, h3, h4 {
 }
 
 .nav-links {
-  display: none; /* Mobile first: hidden, shown via drawer or desktop media query */
+  display: none;
 }
 
 /* --------------------------------------------------------------------------
@@ -390,7 +389,7 @@ h1, h2, h3, h4 {
 }
 
 .barbers-scroll::-webkit-scrollbar {
-  display: none; /* Hide scrollbar for seamless touch feel */
+  display: none;
 }
 
 .barber-card {
@@ -579,7 +578,7 @@ h1, h2, h3, h4 {
   }
   
   .sticky-bar {
-    display: none; /* Hide bottom bar on larger screens */
+    display: none;
   }
 
   .nav-links {
@@ -635,4 +634,99 @@ h1, h2, h3, h4 {
 
 .ig-header-link:hover {
   opacity: 0.8;
+}
+
+.footer {
+  text-align: izcenter;
+  padding: 2rem 1rem;
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+  border-top: 1px solid var(--border-color);
+  margin-top: 2rem;
+}
+
+/* --------------------------------------------------------------------------
+   14. BOOKING WIZARD - 4 STEPS & OCCUPIED TIME SLOTS
+   -------------------------------------------------------------------------- */
+.booking-steps-header {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.5rem;
+  margin-bottom: 2rem;
+  border-bottom: 1px solid var(--border-color);
+  padding-bottom: 1rem;
+}
+
+@media (min-width: 640px) {
+  .booking-steps-header {
+    display: flex;
+    justify-content: space-around;
+    gap: 0.5rem;
+  }
+}
+
+.time-slots-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(95px, 1fr));
+  gap: 0.6rem;
+  max-width: 440px;
+  margin: 0 auto;
+}
+
+.time-slot-btn {
+  padding: 0.65rem !important;
+  background-color: var(--bg-card) !important;
+  color: #ffffff !important;
+  border: 1px solid var(--border-color) !important;
+  border-radius: var(--radius-sm) !important;
+  cursor: pointer;
+  font-weight: 600;
+  transition: all var(--transition-fast);
+}
+
+.time-slot-btn:hover:not(:disabled) {
+  border-color: var(--accent-gold) !important;
+}
+
+.time-slot-btn.selected {
+  background-color: var(--accent-gold) !important;
+  color: #000000 !important;
+  border-color: var(--accent-gold) !important;
+}
+
+.time-slot-btn.booked,
+.time-slot-btn.booked:disabled,
+.time-slot-btn[aria-disabled="true"] {
+  background-color: rgba(220, 38, 38, 0.25) !important;
+  color: #fca5a5 !important;
+  border: 1px solid #ef4444 !important;
+  cursor: not-allowed !important;
+  text-decoration: line-through;
+  opacity: 0.95;
+}
+
+.slots-legend {
+  display: flex;
+  justify-content: center;
+  gap: 1.25rem;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  margin-top: 0.85rem;
+}
+
+.legend-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  margin-right: 0.35rem;
+}
+
+.legend-dot.available {
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-color);
+}
+
+.legend-dot.booked {
+  background-color: #ef4444;
 }

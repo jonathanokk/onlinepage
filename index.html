@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>EL JONY 😎 | Barbería & Estilo Independiente</title>
-    <meta name="description" content="Reserva tu turno con El Jony. Cortes, barba, asesoramiento y planes de socio en su espacio independiente.">
+    <title>EL YONI 😎 | Barbería & Estilo Independiente</title>
+    <meta name="description" content="Reserva tu turno con El Yoni. Cortes, barba, asesoramiento y planes de socio en su espacio independiente.">
     
     <!-- PWA & Favicon -->
     <link rel="manifest" href="manifest.json">
@@ -27,9 +27,9 @@
         <div class="hero-overlay"></div>
         <div class="hero-content">
             <div class="hero-logo-box">
-                <img src="img/logo.webp" alt="Logo completo El Jony" class="hero-logo-full">
+                <img src="img/logo.webp" alt="Logo completo El Yoni" class="hero-logo-full">
             </div>
-            <h1 class="hero-title">Reserva tu turno con<br><span class="text-gold">El Jony 😎</span></h1>
+            <h1 class="hero-title">Reserva tu turno con<br><span class="text-gold">El Yoni 😎</span></h1>
             <p class="hero-sub">Atención personalizada, precisión en cada detalle y el mismo nivel de siempre, ahora en mi propio espacio.</p>
             <a href="#reservas" class="btn btn-primary">RESERVAR TURNO AHORA</a>
         </div>
@@ -42,14 +42,16 @@
         
         <div style="background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 2rem 1.25rem; text-align: center;">
             <div id="booking-wizard">
-                <div style="display: flex; justify-content: space-around; margin-bottom: 2rem; border-bottom: 1px solid var(--border-color); padding-bottom: 1rem;">
+                <div class="booking-steps-header">
                     <span id="step-1-indicator" class="badge" style="background: var(--accent-gold); color: #000;">1. Servicio</span>
-                    <span id="step-2-indicator" class="badge">2. Hora</span>
-                    <span id="step-3-indicator" class="badge">3. Confirmación</span>
+                    <span id="step-2-indicator" class="badge">2. Día</span>
+                    <span id="step-3-indicator" class="badge">3. Horario</span>
+                    <span id="step-4-indicator" class="badge">4. Confirmación</span>
                 </div>
 
                 <!-- Step 1: Servicio -->
                 <div id="step-1" class="booking-step">
+                    <br>
                     <h3 style="margin-bottom: 1rem;">Selecciona tu servicio</h3>
                     <div class="services-grid">
                         <button type="button" class="service-card" onclick="selectService('CORTE + MODELADO + ASESORAMIENTO', '$28.000,00')">
@@ -81,36 +83,57 @@
                     </div>
                 </div>
 
-                <!-- Step 2: Fecha y Hora -->
+                <!-- Step 2: Día -->
                 <div id="step-2" class="booking-step" style="display: none;">
-                    <h3 style="margin-bottom: 1rem;">Elige el día y el horario</h3>
-    
+                    <br>
+                    <h3 style="margin-bottom: 1rem;">Elige el día</h3>
+
                     <div style="margin-bottom: 1.5rem;">
                         <label for="booking-date" style="display: block; margin-bottom: 0.5rem; color: var(--text-secondary); font-size: 0.9rem;">Día del turno *</label>
                         <input type="date" id="booking-date" required onchange="validateStep2()" style="background: var(--bg-card); color: #fff; border: 1px solid var(--border-color); padding: 0.8rem; border-radius: var(--radius-sm); font-family: inherit; width: 100%; max-width: 260px;">
                     </div>
 
-                    <div style="margin-bottom: 1.5rem;">
-                        <p style="margin-bottom: 0.75rem; color: var(--text-secondary); font-size: 0.9rem;">Horarios disponibles *</p>
-                        <div id="time-slots-container" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(95px, 1fr)); gap: 0.6rem; max-width: 420px; margin: 0 auto;"></div>
-                    </div>
+                    <p id="step-2-error" style="color: #ef4444; font-size: 0.85rem; margin-bottom: 1rem; display: none;">Por favor, selecciona un día para continuar.</p>
 
-                    <p id="step-2-error" style="color: #ef4444; font-size: 0.85rem; margin-bottom: 1rem; display: none;">Por favor, selecciona un día y un horario para continuar.</p>
-
-                    <div style="display: flex; gap: 0.75rem; justify-content: center;"> 
+                    <div style="display: flex; gap: 0.75rem; justify-content: center;">
                         <button type="button" class="btn" onclick="goToStep(1)" style="background: var(--bg-card); color: #fff; border: 1px solid var(--border-color);">Volver</button>
-                        <button type="button" id="btn-to-step-3" class="btn btn-primary" onclick="goToStep(3)" disabled style="opacity: 0.5; cursor: not-allowed;">Continuar a Confirmación</button>
+                        <button type="button" id="btn-to-step-3" class="btn btn-primary" onclick="goToStep(3)" disabled style="opacity: 0.5; cursor: not-allowed;">Elegir Horario</button>
                     </div>
                 </div>
 
-                <!-- Step 3: Confirmación -->
+                <!-- Step 3: Horario -->
                 <div id="step-3" class="booking-step" style="display: none;">
+                    <br>
+                    <h3 style="margin-bottom: 0.5rem;">Elige el horario</h3>
+                    <p id="selected-date-label" style="color: var(--accent-gold); font-size: 0.95rem; margin-bottom: 1.25rem;"></p>
+
+                    <div style="margin-bottom: 1.5rem;">
+                        <div id="time-slots-container" class="time-slots-grid"></div>
+                        <div class="slots-legend">
+                            <span><i class="legend-dot available"></i>Disponible</span>
+                            <span><i class="legend-dot booked"></i>En uso</span>
+                        </div>
+                    </div>
+
+                    <p id="step-3-error" style="color: #ef4444; font-size: 0.85rem; margin-bottom: 1rem; display: none;">Por favor, selecciona un horario disponible para continuar.</p>
+
+                    <div style="display: flex; gap: 0.75rem; justify-content: center;">
+                        <button type="button" class="btn" onclick="goToStep(2)" style="background: var(--bg-card); color: #fff; border: 1px solid var(--border-color);">Volver</button>
+                        <button type="button" id="btn-to-step-4" class="btn btn-primary" onclick="goToStep(4)" disabled style="opacity: 0.5; cursor: not-allowed;">Continuar a Confirmación</button>
+                    </div>
+                </div>
+
+                <!-- Step 4: Confirmación -->
+                <div id="step-4" class="booking-step" style="display: none;">
                     <h3 style="margin-bottom: 1rem;">Confirma tu Reserva</h3>
                     <p id="booking-summary" style="color: var(--accent-gold); margin-bottom: 1.5rem; font-size: 1.1rem;"></p>
                     <form onsubmit="confirmBooking(event)" style="display: flex; flex-direction: column; gap: 1rem; max-width: 400px; margin: 0 auto;">
                         <input type="text" id="client-name" placeholder="Tu Nombre Completo" required style="padding: 0.8rem; background: var(--bg-card); border: 1px solid var(--border-color); color: #fff; border-radius: var(--radius-sm);">
                         <input type="email" id="client-email" placeholder="Tu mail" required style="padding: 0.8rem; background: var(--bg-card); border: 1px solid var(--border-color); color: #fff; border-radius: var(--radius-sm);">
-                        <button type="submit" class="btn btn-primary">CONFIRMAR TURNO</button>
+                        <div style="display: flex; gap: 0.75rem; justify-content: center; margin-top: 0.25rem;">
+                            <button type="button" class="btn" onclick="goToStep(3)" style="background: var(--bg-card); color: #fff; border: 1px solid var(--border-color);">Volver</button>
+                            <button type="submit" class="btn btn-primary">CONFIRMAR TURNO</button>
+                        </div>
                     </form>
                 </div>
             </div>
@@ -131,7 +154,6 @@
         <p> &copy; Nico Hernández - <a href="https://wa.me/5491125938382?s=p" target="_blank" rel="noopener noreferrer" class="ig-header-link">11 2593-8382</a></p>
     </footer>
     
-    <script src="js/main.js"></script>
     <script src="js/booking.js"></script>
 </body>
 </html>

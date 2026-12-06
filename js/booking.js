@@ -1,6 +1,9 @@
-/* EL JONY 😎 - 3-STEP BOOKING SYSTEM LOGIC (GOOGLE FORMS) */
+/* EL JONY 😎 - 4-STEP BOOKING SYSTEM LOGIC (GOOGLE FORMS + LIVE SHEET SYNC) */
 
 const GOOGLE_FORM_URL = "https://docs.google.com/forms/d/e/1FAIpQLSfjyUhJcqcmb7ansTgRrEUBLnUytphd4yEoUsyf4_sqLt2NWg/formResponse";
+
+// URL de tu Web App de Apps Script (con doGet) para leer horarios ocupados en vivo
+const APPS_SCRIPT_GET_URL = "https://script.google.com/macros/s/AKfycbyGKYsL5k8f1vOkSdlhb_3gimpHKUysgTQp87uYSC-0y4Ly-idvkU2hLrAxqfDkMLme/exec";
 
 const FORM_ENTRIES = {
     servicio: "entry.146101875",
@@ -9,6 +12,9 @@ const FORM_ENTRIES = {
     email: "entry.261352644",
     nombre: "entry.449601781"
 };
+
+let bookedSlotsByDate = {};
+let isLoadingSlots = false;
 
 let selectedBooking = {
     service: '',
@@ -26,7 +32,86 @@ const availableHours = [
     "19:00", "19:30", "20:00", "20:30"
 ];
 
-// Configurar fecha mínima (hoy) y renderizar botones al cargar
+function normalizeDateToISO(rawDate) {
+    if (!rawDate) return "";
+    const str = String(rawDate).trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(str)) {
+        return str;
+    }
+    const parts = str.split("/");
+    if (parts.length === 3) {
+        const [day, month, year] = parts;
+        return `${year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}`;
+    }
+    return str;
+}
+
+function normalizeHour(rawHour) {
+    if (!rawHour) return "";
+    const match = String(rawHour).match(/(\d{1,2}:\d{2})/);
+    if (!match) return String(rawHour).trim();
+    const [hh, mm] = match[1].split(":");
+    return `${hh.padStart(2, "0")}:${mm}`;
+}
+
+function formatDateAR(isoDate) {
+    if (!isoDate || !isoDate.includes('-')) return isoDate || '';
+    const [year, month, day] = isoDate.split('-');
+    return `${day}/${month}/${year}`;
+}
+
+async function fetchBookedSlotsFromSheet() {
+    if (!APPS_SCRIPT_GET_URL) return;
+
+    isLoadingSlots = true;
+    renderTimeButtons();
+
+    try {
+        const sep = APPS_SCRIPT_GET_URL.includes("?") ? "&" : "?";
+        const response = await fetch(`${APPS_SCRIPT_GET_URL}${sep}_t=${Date.now()}`, {
+            method: "GET",
+            cache: "no-store"
+        });
+        const data = await response.json();
+
+        const freshMap = {};
+        if (data && Array.isArray(data.booked)) {
+            data.booked.forEach(item => {
+                const isoDate = normalizeDateToISO(item.date);
+                const hour = normalizeHour(item.hour);
+                if (!isoDate || !hour) return;
+                if (!freshMap[isoDate]) freshMap[isoDate] = [];
+                if (!freshMap[isoDate].includes(hour)) {
+                    freshMap[isoDate].push(hour);
+                }
+            });
+        }
+
+        bookedSlotsByDate = freshMap;
+
+        if (selectedBooking.date && selectedBooking.hour && isSlotBooked(selectedBooking.date, selectedBooking.hour)) {
+            selectedBooking.hour = '';
+            validateStep3();
+        }
+    } catch (error) {
+        console.error("Error al consultar turnos ocupados en la planilla:", error);
+    } finally {
+        isLoadingSlots = false;
+        renderTimeButtons();
+    }
+}
+
+function isSlotBooked(date, hour) {
+    const isoDate = normalizeDateToISO(date);
+    const normHour = normalizeHour(hour);
+    return Boolean(
+        isoDate &&
+        normHour &&
+        bookedSlotsByDate[isoDate] &&
+        bookedSlotsByDate[isoDate].includes(normHour)
+    );
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     const dateInput = document.getElementById('booking-date');
     if (dateInput) {
@@ -34,22 +119,39 @@ document.addEventListener('DOMContentLoaded', () => {
         dateInput.min = today;
     }
     renderTimeButtons();
+    fetchBookedSlotsFromSheet();
 });
 
 function renderTimeButtons() {
     const container = document.getElementById('time-slots-container');
     if (!container) return;
 
-    container.innerHTML = availableHours.map(hour => `
-        <button 
-            type="button" 
-            class="time-slot-btn" 
-            data-hour="${hour}"
-            onclick="selectHour('${hour}')"
-            style="padding: 0.65rem; background: var(--bg-card); color: #fff; border: 1px solid var(--border-color); border-radius: var(--radius-sm); cursor: pointer; font-weight: 600; transition: all 0.2s;">
-            ${hour} hs
-        </button>
-    `).join('');
+    if (isLoadingSlots) {
+        container.innerHTML = `<p style="grid-column: 1 / -1; color: var(--text-secondary); font-size: 0.9rem;">Consultando horarios disponibles...</p>`;
+        return;
+    }
+
+    const currentDate = selectedBooking.date;
+
+    container.innerHTML = availableHours.map(hour => {
+        const booked = isSlotBooked(currentDate, hour);
+        const isSelected = !booked && selectedBooking.hour === hour;
+        const classes = [
+            "time-slot-btn",
+            booked ? "booked" : "",
+            isSelected ? "selected" : ""
+        ].filter(Boolean).join(" ");
+
+        return `
+            <button
+                type="button"
+                class="${classes}"
+                data-hour="${hour}"
+                ${booked ? 'disabled aria-disabled="true" title="Horario en uso"' : `onclick="selectHour('${hour}')"`}>
+                ${hour} hs
+            </button>
+        `;
+    }).join('');
 }
 
 function selectService(serviceName, price) {
@@ -59,22 +161,13 @@ function selectService(serviceName, price) {
 }
 
 function selectHour(hour) {
+    if (isSlotBooked(selectedBooking.date, hour)) {
+        return;
+    }
+
     selectedBooking.hour = hour;
-
-    // Resaltar botón seleccionado
-    document.querySelectorAll('.time-slot-btn').forEach(btn => {
-        if (btn.dataset.hour === hour) {
-            btn.style.background = 'var(--accent-gold)';
-            btn.style.color = '#000';
-            btn.style.borderColor = 'var(--accent-gold)';
-        } else {
-            btn.style.background = 'var(--bg-card)';
-            btn.style.color = '#fff';
-            btn.style.borderColor = 'var(--border-color)';
-        }
-    });
-
-    validateStep2();
+    renderTimeButtons();
+    validateStep3();
 }
 
 function validateStep2() {
@@ -82,8 +175,15 @@ function validateStep2() {
     const nextBtn = document.getElementById('btn-to-step-3');
     const errorMsg = document.getElementById('step-2-error');
 
-    selectedBooking.date = dateInput ? dateInput.value : '';
-    const isValid = Boolean(selectedBooking.date && selectedBooking.hour);
+    const newDate = dateInput ? dateInput.value : '';
+    if (newDate !== selectedBooking.date) {
+        selectedBooking.date = newDate;
+        if (selectedBooking.hour && isSlotBooked(selectedBooking.date, selectedBooking.hour)) {
+            selectedBooking.hour = '';
+        }
+    }
+
+    const isValid = Boolean(selectedBooking.date);
 
     if (nextBtn) {
         nextBtn.disabled = !isValid;
@@ -98,20 +198,54 @@ function validateStep2() {
     return isValid;
 }
 
-function goToStep(stepNumber) {
-    // Bloquear avance al paso 3 si falta día u horario
-    if (stepNumber === 3 && !validateStep2()) {
+function validateStep3() {
+    const nextBtn = document.getElementById('btn-to-step-4');
+    const errorMsg = document.getElementById('step-3-error');
+
+    const isValid = Boolean(
+        selectedBooking.date &&
+        selectedBooking.hour &&
+        !isSlotBooked(selectedBooking.date, selectedBooking.hour)
+    );
+
+    if (nextBtn) {
+        nextBtn.disabled = !isValid;
+        nextBtn.style.opacity = isValid ? '1' : '0.5';
+        nextBtn.style.cursor = isValid ? 'pointer' : 'not-allowed';
+    }
+
+    if (isValid && errorMsg) {
+        errorMsg.style.display = 'none';
+    }
+
+    return isValid;
+}
+
+async function goToStep(stepNumber) {
+    if (stepNumber >= 3 && !validateStep2()) {
         const errorMsg = document.getElementById('step-2-error');
         if (errorMsg) errorMsg.style.display = 'block';
         return;
     }
 
-    document.querySelectorAll('.booking-step').forEach(step => step.style.display = 'none');
-    document.getElementById(`step-${stepNumber}`).style.display = 'block';
+    if (stepNumber >= 4 && !validateStep3()) {
+        const errorMsg = document.getElementById('step-3-error');
+        if (errorMsg) errorMsg.style.display = 'block';
+        return;
+    }
 
-    // Actualizar indicadores
-    for (let i = 1; i <= 3; i++) {
+    document.querySelectorAll('.booking-step').forEach(step => {
+        step.style.display = 'none';
+    });
+
+    const targetStep = document.getElementById(`step-${stepNumber}`);
+    if (targetStep) {
+        targetStep.style.display = 'block';
+    }
+
+    for (let i = 1; i <= 4; i++) {
         const ind = document.getElementById(`step-${i}-indicator`);
+        if (!ind) continue;
         if (i === stepNumber) {
             ind.style.background = 'var(--accent-gold)';
             ind.style.color = '#000';
@@ -122,12 +256,22 @@ function goToStep(stepNumber) {
     }
 
     if (stepNumber === 3) {
-        const [year, month, day] = selectedBooking.date.split('-');
-        const formattedDate = `${day}/${month}/${year}`;
+        const labelEl = document.getElementById('selected-date-label');
+        if (labelEl) {
+            labelEl.innerText = `Día elegido: ${formatDateAR(selectedBooking.date)}`;
+        }
+        await fetchBookedSlotsFromSheet();
+        validateStep3();
+    }
+
+    if (stepNumber === 4) {
+        const formattedDate = formatDateAR(selectedBooking.date);
         selectedBooking.time = `${formattedDate} a las ${selectedBooking.hour} hs`;
 
-        document.getElementById('booking-summary').innerText =
-            `Servicio: ${selectedBooking.service} (${selectedBooking.price}) | Turno: ${selectedBooking.time}`;
+        const summaryEl = document.getElementById('booking-summary');
+        if (summaryEl) {
+            summaryEl.innerText = `Servicio: ${selectedBooking.service} (${selectedBooking.price}) | Turno: ${selectedBooking.time}`;
+        }
     }
 }
 
@@ -148,12 +292,12 @@ async function confirmBooking(event) {
         return;
     }
 
-    const params = new URLSearchParams();
-    params.append(FORM_ENTRIES.servicio, selectedBooking.service);
-    params.append(FORM_ENTRIES.dia, selectedBooking.date);
-    params.append(FORM_ENTRIES.horario, `${selectedBooking.hour} hs`);
-    params.append(FORM_ENTRIES.email, clientEmail);
-    params.append(FORM_ENTRIES.nombre, clientName);
+    await fetchBookedSlotsFromSheet();
+    if (isSlotBooked(selectedBooking.date, selectedBooking.hour)) {
+        alert("Ese horario ya fue reservado para el día seleccionado. Elegí otro.");
+        goToStep(3);
+        return;
+    }
 
     if (submitBtn) {
         submitBtn.disabled = true;
@@ -161,17 +305,42 @@ async function confirmBooking(event) {
     }
 
     try {
-        await fetch(GOOGLE_FORM_URL, {
-            method: "POST",
-            mode: "no-cors",
-            headers: {
-                "Content-Type": "application/x-www-form-urlencoded"
-            },
-            body: params.toString()
+        let iframe = document.getElementById("hidden_form_iframe");
+        if (!iframe) {
+            iframe = document.createElement("iframe");
+            iframe.name = "hidden_form_iframe";
+            iframe.id = "hidden_form_iframe";
+            iframe.style.display = "none";
+            document.body.appendChild(iframe);
+        }
+
+        const tempForm = document.createElement("form");
+        tempForm.action = GOOGLE_FORM_URL;
+        tempForm.method = "POST";
+        tempForm.target = "hidden_form_iframe";
+        tempForm.style.display = "none";
+
+        const fields = {
+            [FORM_ENTRIES.servicio]: selectedBooking.service,
+            [FORM_ENTRIES.dia]: selectedBooking.date,
+            [FORM_ENTRIES.horario]: `${selectedBooking.hour} hs`,
+            [FORM_ENTRIES.email]: clientEmail,
+            [FORM_ENTRIES.nombre]: clientName
+        };
+
+        Object.entries(fields).forEach(([entryName, value]) => {
+            const input = document.createElement("input");
+            input.type = "hidden";
+            input.name = entryName;
+            input.value = value;
+            tempForm.appendChild(input);
         });
 
-        const [year, month, day] = selectedBooking.date.split('-');
-        const formattedDate = `${day}/${month}/${year}`;
+        document.body.appendChild(tempForm);
+        tempForm.submit();
+        tempForm.remove();
+
+        const formattedDate = formatDateAR(selectedBooking.date);
 
         alert(
             `¡Turno registrado con El Jony 😎!\n\n` +
@@ -180,13 +349,13 @@ async function confirmBooking(event) {
             `Fecha y hora: ${formattedDate} a las ${selectedBooking.hour} hs`
         );
 
-        // Resetear estado y formulario
         selectedBooking = { service: '', price: '', barber: 'El Jony', date: '', hour: '', time: '' };
         const dateInput = document.getElementById('booking-date');
         if (dateInput) dateInput.value = '';
         form.reset();
-        renderTimeButtons();
+        await fetchBookedSlotsFromSheet();
         validateStep2();
+        validateStep3();
         goToStep(1);
     } catch (error) {
         console.error("Error al enviar a Google Forms:", error);
