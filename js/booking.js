@@ -3,7 +3,7 @@
 const GOOGLE_FORM_URL = "https://docs.google.com/forms/d/e/1FAIpQLSf3PmbGnMkBvDOmdwMAH17HVMvZoKGGMu_Yb2ePqER03f9UPw/formResponse";
 
 // URL de tu Web App de Apps Script (con doGet) para leer horarios ocupados en vivo
-const APPS_SCRIPT_GET_URL = "https://script.google.com/macros/s/AKfycbyGKYsL5k8f1vOkSdlhb_3gimpHKUysgTQp87uYSC-0y4Ly-idvkU2hLrAxqfDkMLme/exec";
+const APPS_SCRIPT_GET_URL = "https://script.google.com/macros/s/AKfycbz9mrJU6a98880LQ4ae-HBlb__EZwZMz8HIKzI94HLuMWnh_sRs_yU4i5ATj2ekjXwa/exec";
 
 // Revisá que cada entry corresponda a su campo exacto en este formulario
 const FORM_ENTRIES = {
