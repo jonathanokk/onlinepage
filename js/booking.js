@@ -336,7 +336,7 @@ async function confirmBooking(event) {
             `¡Turno registrado con El Jony 😎!\n\n` +
             `Cliente: ${clientName}\n` +
             `Servicio: ${selectedBooking.service} (${selectedBooking.price})\n` +
-            `Fecha y hora: ${formattedDate} a las ${selectedBooking.hour} hs\n` +
+            `Fecha y hora: ${formattedDate} a las ${selectedBooking.hour} hs\n\n` +
             `Dentro de poco recibirás un correo de confirmación. ¡Gracias por elegirnos! Si no lo encuentra en la casilla de recibidos, revisá la carpeta de SPAM o PROMOCIONES.`
         );
 
