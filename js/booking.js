@@ -1,16 +1,17 @@
 /* EL JONY 😎 - 4-STEP BOOKING SYSTEM LOGIC (GOOGLE FORMS + LIVE SHEET SYNC) */
 
-const GOOGLE_FORM_URL = "https://docs.google.com/forms/d/e/1FAIpQLSf3PmbGnMkBvDOmdwMAH17HVMvZoKGGMu_Yb2ePqER03f9UPw/viewform?usp=dialog";
+const GOOGLE_FORM_URL = "https://docs.google.com/forms/d/e/1FAIpQLSf3PmbGnMkBvDOmdwMAH17HVMvZoKGGMu_Yb2ePqER03f9UPw/formResponse";
 
 // URL de tu Web App de Apps Script (con doGet) para leer horarios ocupados en vivo
 const APPS_SCRIPT_GET_URL = "https://script.google.com/macros/s/AKfycbyGKYsL5k8f1vOkSdlhb_3gimpHKUysgTQp87uYSC-0y4Ly-idvkU2hLrAxqfDkMLme/exec";
 
+// Revisá que cada entry corresponda a su campo exacto en este formulario
 const FORM_ENTRIES = {
-    servicio: "entry.146101875",
-    dia: "entry.243008209",
-    horario: "entry.1923938665",
-    email: "entry.261352644",
-    nombre: "entry.449601781"
+    servicio: "entry.1006575093",
+    dia: "entry.606720369",
+    horario: "entry.655447287",
+    nombre: "entry.293772794",
+    email: "entry.1240387438"
 };
 
 let bookedSlotsByDate = {};
@@ -31,6 +32,14 @@ const availableHours = [
     "17:00", "17:30", "18:00", "18:30",
     "19:00", "19:30", "20:00", "20:30"
 ];
+
+// Si en tu Google Form las opciones de horario dicen "11:00 hs" en vez de "11:00",
+// poné HOUR_SUFFIX = " hs"; si dicen solo "11:00", dejalo en "".
+const HOUR_SUFFIX = " hs";
+
+function formatHourForForm(hour) {
+    return `${hour}${HOUR_SUFFIX}`;
+}
 
 function normalizeDateToISO(rawDate) {
     if (!rawDate) return "";
@@ -305,40 +314,21 @@ async function confirmBooking(event) {
     }
 
     try {
-        let iframe = document.getElementById("hidden_form_iframe");
-        if (!iframe) {
-            iframe = document.createElement("iframe");
-            iframe.name = "hidden_form_iframe";
-            iframe.id = "hidden_form_iframe";
-            iframe.style.display = "none";
-            document.body.appendChild(iframe);
-        }
+        const params = new URLSearchParams();
+        params.append(FORM_ENTRIES.servicio, selectedBooking.service);
+        params.append(FORM_ENTRIES.dia, selectedBooking.date);
+        params.append(FORM_ENTRIES.horario, formatHourForForm(selectedBooking.hour));
+        params.append(FORM_ENTRIES.nombre, clientName);
+        params.append(FORM_ENTRIES.email, clientEmail);
 
-        const tempForm = document.createElement("form");
-        tempForm.action = GOOGLE_FORM_URL;
-        tempForm.method = "POST";
-        tempForm.target = "hidden_form_iframe";
-        tempForm.style.display = "none";
-
-        const fields = {
-            [FORM_ENTRIES.servicio]: selectedBooking.service,
-            [FORM_ENTRIES.dia]: selectedBooking.date,
-            [FORM_ENTRIES.horario]: `${selectedBooking.hour} hs`,
-            [FORM_ENTRIES.email]: clientEmail,
-            [FORM_ENTRIES.nombre]: clientName
-        };
-
-        Object.entries(fields).forEach(([entryName, value]) => {
-            const input = document.createElement("input");
-            input.type = "hidden";
-            input.name = entryName;
-            input.value = value;
-            tempForm.appendChild(input);
+        await fetch(GOOGLE_FORM_URL, {
+            method: "POST",
+            mode: "no-cors",
+            headers: {
+                "Content-Type": "application/x-www-form-urlencoded"
+            },
+            body: params.toString()
         });
-
-        document.body.appendChild(tempForm);
-        tempForm.submit();
-        tempForm.remove();
 
         const formattedDate = formatDateAR(selectedBooking.date);
 
